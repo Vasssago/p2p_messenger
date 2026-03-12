@@ -1,0 +1,115 @@
+name: build-sign-release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  APP_EXE_NAME: p2p_messenger.exe
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      unsigned_artifact_id: ${{ steps.upload_unsigned.outputs.artifact-id }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Build unsigned EXE
+        run: cargo build --release --manifest-path src-tauri/Cargo.toml
+
+      - name: Create unsigned ZIP for SignPath
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Path artifacts -Force | Out-Null
+          $exePath = "src-tauri/target/release/${env:APP_EXE_NAME}"
+          if (!(Test-Path $exePath)) {
+            throw "Unsigned EXE not found: $exePath"
+          }
+          Compress-Archive -Path $exePath -DestinationPath "artifacts/unsigned-${env:APP_EXE_NAME}.zip" -Force
+
+      - name: Upload unsigned artifact
+        id: upload_unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-p2p-messenger
+          path: artifacts/unsigned-p2p_messenger.exe.zip
+          retention-days: 7
+
+  sign:
+    runs-on: windows-latest
+    needs: build
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Submit signing request to SignPath
+        id: signpath
+        uses: signpath/github-action-submit-signing-request@v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ secrets.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ secrets.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ needs.build.outputs.unsigned_artifact_id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - name: Collect signed EXE
+        shell: powershell
+        run: |
+          $signedExe = Get-ChildItem -Path "signed" -Recurse -Filter "*.exe" | Select-Object -First 1
+          if (-not $signedExe) {
+            throw "Signed EXE not found in SignPath output"
+          }
+          New-Item -ItemType Directory -Path release -Force | Out-Null
+          Copy-Item $signedExe.FullName "release/p2p_messenger-signed.exe" -Force
+
+      - name: Upload signed EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed-p2p-messenger
+          path: release/p2p_messenger-signed.exe
+          retention-days: 30
+
+  release:
+    runs-on: ubuntu-latest
+    needs: sign
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+    steps:
+      - name: Download signed EXE
+        uses: actions/download-artifact@v4
+        with:
+          name: signed-p2p-messenger
+          path: release
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: release/p2p_messenger-signed.exe
+          generate_release_notes: true
