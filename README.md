@@ -1,73 +1,79 @@
-# P2P Messenger (Tauri + React + TypeScript)
+# P2P Messenger
 
-Desktop P2P messenger with E2EE-ready core logic, local encrypted history, and Tauri backend.
+![Build Sign Release](https://github.com/Vasssago/p2p_messenger/actions/workflows/build-sign-release.yml/badge.svg)
+![License](https://img.shields.io/github/license/Vasssago/p2p_messenger)
+![Latest Release](https://img.shields.io/github/v/release/Vasssago/p2p_messenger?sort=semver)
 
-## Install Guide
+Децентрализованный desktop-мессенджер на Tauri + React + TypeScript.
 
-- See full Windows install and EXE build steps in [INSTALL.md](INSTALL.md).
-- See Build -> Sign EXE -> Release pipeline in [SIGNING_PIPELINE.md](SIGNING_PIPELINE.md).
+Проект ориентирован на приватное общение без центрального сервера: WebRTC P2P, E2EE, локальная история, отправка файлов и готовый CI/CD pipeline с подписью EXE.
 
-## Implemented
+## Основные возможности
 
-- React + TypeScript + Redux UI with three screens:
-  - chat list
-  - chat dialog
-  - settings
-- Dark-only interface (Windows-oriented)
-- Invite links containing public key and signaling payload
-- Group size limit: 3 users
-- Message cap per chat: 10000
-- IndexedDB local storage with encrypted payloads
-- History lazy loading during scroll
-- Chunk-based file transfer with 30 MB limit and progress bar
-- Message statuses: sent, delivered, read
-- Typing indicator
-- Notification and sound hooks
-- Reconnect flow (new invite link or clear history)
-- Bandwidth limiting (Kbps) for file transfer
-- WebRTC utilities without central servers (manual signaling)
-- Tauri backend commands for logging/debug and tray behavior
-- Tauri CSP and updater configuration (GitHub endpoint placeholder)
+- P2P-модель без центрального сервера
+- End-to-End шифрование сообщений
+- Invite link + QR для подключения
+- 1:1 и групповые чаты (ограничение: до 3 участников)
+- Типы сообщений: текст, изображения, файлы, аудио
+- Статусы сообщений: sent, delivered, read
+- Реакции, редактирование и удаление сообщений
+- Индикатор печати
+- Chunk-based передача файлов с прогрессом (до 30 MB)
+- Локальная encrypted-история в IndexedDB
+- Lazy loading истории чата
+- Уведомления и звук
+- Tray + работа в фоне (Tauri)
 
-## Tests
+## Стек
 
-Vitest test suite validates:
+- Frontend: React, TypeScript, Redux Toolkit, Vite
+- Desktop: Tauri (Rust)
+- Crypto: tweetnacl
+- Networking: WebRTC (manual signaling через invite)
+- Тесты: Vitest
 
-- cryptography helpers and key confirmation code
-- invite encoding/decoding
-- limits for group/messages/files/database
-- lazy loading of history
-- chunked file transfer behavior
-- message status transitions
-- Redux chat slice constraints
+## Быстрый старт (локально)
 
-Run tests:
+1. Установите зависимости:
 
-```bash
-npm run test:run
-```
+  npm install
 
-## Run Frontend
+2. Запустите desktop-приложение в dev режиме:
 
-```bash
-npm install
-npm run dev
-```
+  npm run tauri:dev
 
-## Build Frontend
+3. Запустите тесты:
 
-```bash
-npm run build
-```
+  npm run test:run
 
-## Run Desktop (Tauri)
+## Сборка
 
-```bash
-npm run tauri:dev
-```
+Полная инструкция по установке и сборке для Windows: [INSTALL.md](INSTALL.md)
 
-## Important Setup Notes
+Ключевые команды:
 
-- Replace updater endpoint in [src-tauri/tauri.conf.json](src-tauri/tauri.conf.json) with your real GitHub releases feed.
-- If `cargo` is not installed, install Rust toolchain first.
-- Tray and updater behavior rely on native desktop runtime (not plain browser mode).
+- Frontend build: npm run build
+- Installer (NSIS): npm run tauri:build:installer
+- Portable EXE (release): npm run tauri:build:portable
+- Portable EXE (fallback debug): npm run tauri:build:portable:debug
+
+## GitHub Release Pipeline
+
+В проекте настроен workflow Build -> Sign EXE -> Release:
+
+- Workflow файл: [.github/workflows/build-sign-release.yml](.github/workflows/build-sign-release.yml)
+- Подробная настройка подписи: [SIGNING_PIPELINE.md](SIGNING_PIPELINE.md)
+
+Pipeline запускается автоматически при push тега вида vX.Y.Z.
+
+## Структура проекта
+
+- Frontend app: [src](src)
+- Tauri backend: [src-tauri](src-tauri)
+- Установка и сборка: [INSTALL.md](INSTALL.md)
+- Подпись и релизы: [SIGNING_PIPELINE.md](SIGNING_PIPELINE.md)
+
+## Важные заметки
+
+- Для release auto-update настройте updater endpoint и pubkey в [src-tauri/tauri.conf.json](src-tauri/tauri.conf.json)
+- Если на локальной машине блокируется release build с ошибкой os error 4551, используйте portable debug сборку

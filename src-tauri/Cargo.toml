@@ -1,9 +1,9 @@
 [package]
-name = "p2p_messenger"
-version = "0.1.0"
+name = "P2P messenger"
+version = "0.1.0 alpha"
 description = "Desktop P2P messenger built with Tauri"
-authors = ["local"]
-edition = "2021"
+authors = ["Vassago"]
+edition = "2026"
 
 [lib]
 name = "p2p_messenger_lib"

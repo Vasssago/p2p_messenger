@@ -18,6 +18,7 @@ src-tauri/target/
 
 # Logs
 *.log
+Specification.md
 
 # Environment files
 .env
